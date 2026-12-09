@@ -16,6 +16,7 @@ import refDemo from '../../content/2026-11-23-bilik-378/ref.json';
 import { PaperShow, paperDuration, type PaperShowProps } from './paper/PaperShow';
 import paperDemo from '../../content/2026-11-23-bilik-378/paper.json';
 import { PodcastOpening, type PodcastOpeningProps } from './PodcastOpening';
+import { HamidPreview } from './lowpoly/HamidPreview';
 import opening from '../../content/2026-11-15-bilik-378/scene1-puppet.json';
 
 const totalSeconds = (props: VideoProps) => props.scenes.reduce((sum, s) => sum + s.duration, 0);
@@ -43,6 +44,7 @@ export const RemotionRoot = () => (
   <Composition id="RefPodcast" component={RefPodcast} width={spec.width} height={spec.height} fps={spec.fps}
     durationInFrames={Math.round((refDemo as RefPodcastProps).duration * spec.fps)} defaultProps={refDemo as RefPodcastProps}
     calculateMetadata={({ props }) => ({ durationInFrames: Math.round(props.duration * spec.fps) })} />
+  <Composition id="HamidPreview" component={HamidPreview} width={1080} height={1920} fps={30} durationInFrames={200} />
   <Composition id="CharacterSheet" component={CharacterSheet} width={1920} height={1080} fps={30} durationInFrames={1} />
   <Composition
     id="TikTok"
