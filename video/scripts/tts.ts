@@ -26,7 +26,8 @@ export const VOICES: Record<string, Voice> = {
   HAMID: { name: 'Umbriel', style: 'Gentle, soft-spoken man, warm and calm, slightly sad.', tempo: 1.05 },
   ISTERI: { name: 'Achernar', style: 'Soft woman, tender and on the verge of tears (sebak), quiet.', tempo: 1.05 },
   LELAKI: { name: 'Algenib', style: 'Cold, flat, dismissive man. Short and cutting.', tempo: 1.05 },
-  PEREMPUAN: { name: 'Vindemiatrix', style: 'Gentle, kind young woman, soft and shy.', tempo: 1.05 },
+  // PEREMPUAN = isteri sebelum kahwin: suara sama
+  PEREMPUAN: { name: 'Achernar', style: 'Soft, gentle young woman, kind and a little shy.', tempo: 1.05 },
   ORANG: { name: 'Puck', style: 'Mocking, teasing, laughing tone, loud like a bully in a crowd.', tempo: 1.1 },
   DOKTOR: { name: 'Schedar', style: 'Calm, reassuring, professional doctor.', tempo: 1.05 },
 };
@@ -39,6 +40,8 @@ const args = process.argv.slice(2);
 const force = args.includes('--force');
 // --reuse: guna wav sedia ada walaupun lines.json hilang (cth selepas gagal separuh jalan)
 const reuse = args.includes('--reuse');
+// --clean: buang letupan 'radio' dari wav sedia ada tanpa jana semula
+const clean = args.includes('--clean');
 const onlyArg = args.find((a) => a.startsWith('--only='));
 const only = onlyArg ? new Set(onlyArg.slice(7).split(',').map(Number)) : null;
 
@@ -62,13 +65,18 @@ const main = async () => {
     const file = `audio/lines/${id}.wav`;
     const cached = oldByHash.get(id + hash);
     const wanted = force || (only ? only.has(i + 1) : !cached || !existsSync(join(VIDEO, 'public', file)));
-    if (!wanted && cached) { lines.push(cached); continue; }
+    if (!wanted && cached) {
+      if (clean) cleanLine(cached);
+      lines.push(cached);
+      continue;
+    }
     const outPath = join(VIDEO, 'public', file);
     if (reuse && !force && existsSync(outPath)) { lines.push({ id, speaker, text, file, duration: audioSeconds(outPath), hash, words: [] }); continue; }
 
     console.log(`${id} ${speaker}: ${text}`);
     const out = join(VIDEO, 'public', file);
     synthesize(voice, text, out);
+    removeBursts(out);
     const line: Line = { id, speaker, text, file, duration: audioSeconds(out), hash, words: [] };
     lines.push(line);
     toTranscribe.push(line);
@@ -85,6 +93,47 @@ const main = async () => {
   const total = lines.reduce((s, l) => s + l.duration, 0);
   console.log(`\n${lines.length} baris, ${toTranscribe.length} dijana. Jumlah suara ${total.toFixed(1)}s (+1s = video).`);
   if (total + 1 > 45) console.warn('AMARAN: lebih 45s. Pendekkan skrip atau naikkan tempo.');
+};
+
+// Gemini TTS kadang tinggalkan letupan static pendek ('radio') di antara senyap, biasanya di hujung.
+// Ciri: segmen < 0.35s diapit senyap, jauh lebih kuat dari suara (RMS > -13 dB) dan bising (zero-crossing > 0.09).
+// Pulangkan julat yang dibuang (saat) supaya word timestamps boleh dianjak.
+const removeBursts = (file: string): [number, number][] => {
+  const dur = audioSeconds(file);
+  const r = spawnSync('ffmpeg', ['-v', 'info', '-i', file, '-af', 'silencedetect=noise=-40dB:d=0.08', '-f', 'null', '-'], { encoding: 'utf8' });
+  const starts = [...r.stderr.matchAll(/silence_start: ([\d.]+)/g)].map((m) => parseFloat(m[1]));
+  const ends = [...r.stderr.matchAll(/silence_end: ([\d.]+)/g)].map((m) => parseFloat(m[1]));
+  // segmen bunyi = antara hujung senyap k dan mula senyap k+1 (atau hujung fail)
+  const sounds: [number, number][] = [[0, starts[0] ?? dur]];
+  ends.forEach((e, k) => sounds.push([e, starts[k + 1] ?? dur]));
+  const bursts = sounds.filter(([a, b]) => {
+    if (b - a > 0.35 || b - a < 0.02) return false;
+    const st = spawnSync('ffmpeg', ['-v', 'info', '-ss', String(a), '-t', String(b - a), '-i', file, '-af', 'astats', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
+    const rms = parseFloat(st.match(/RMS level dB: (-?[\d.]+)/)?.[1] ?? '-99');
+    const zcr = parseFloat(st.match(/Zero crossings rate: ([\d.]+)/)?.[1] ?? '0');
+    return rms > -13 && zcr > 0.09;
+  });
+  if (!bursts.length) return [];
+  // buang segmen + senyap selepasnya (atau sebelumnya kalau di hujung fail)
+  const cuts = bursts.map(([a, b]): [number, number] => {
+    const k = starts.findIndex((s0) => s0 >= b - 0.001);
+    return b >= dur - 0.01 ? [Math.max(0, (starts.filter((s0) => s0 < a).pop() ?? a) + 0.05), dur] : [a, k >= 0 ? ends[k] ?? dur : b];
+  });
+  const keep = cuts.map(([a, b]) => `between(t,${a.toFixed(3)},${b.toFixed(3)})`).join('+');
+  const tmp = file + '.clean.wav';
+  run('ffmpeg', ['-v', 'error', '-y', '-i', file, '-af', `aselect='not(${keep})',asetpts=N/SR/TB,areverse,afade=t=in:d=0.04,areverse`, tmp]);
+  rmSync(file);
+  spawnSync('mv', [tmp, file]);
+  console.log(`  buang letupan 'radio': ${cuts.map(([a, b]) => `${a.toFixed(2)}-${b.toFixed(2)}s`).join(', ')}`);
+  return cuts;
+};
+
+const cleanLine = (line: Line) => {
+  const cuts = removeBursts(join(VIDEO, 'public', line.file));
+  if (!cuts.length) return;
+  const shift = (t: number) => t - cuts.filter(([, b]) => b <= t).reduce((s0, [a, b]) => s0 + (b - a), 0);
+  line.duration = audioSeconds(join(VIDEO, 'public', line.file));
+  line.words = line.words.map((w) => ({ ...w, start: round(Math.min(shift(w.start), line.duration)), end: round(Math.min(shift(w.end), line.duration)) }));
 };
 
 // "WATAK: ayat" — baris kosong / # diabaikan

@@ -6,7 +6,7 @@
       "speaker": "NARATOR",
       "text": "Semua orang gelakkan dia… tapi dia saja yang bahagia.",
       "file": "audio/lines/001.wav",
-      "duration": 3.496,
+      "duration": 3.243,
       "hash": "9d989d5a133a",
       "words": [
         {
@@ -61,7 +61,7 @@
       "speaker": "NARATOR",
       "text": "Hamid buta. Kerjanya jual tisu. Setiap hari, dia digelakkan.",
       "file": "audio/lines/002.wav",
-      "duration": 5.823,
+      "duration": 5.632,
       "hash": "07ebcda53d9f",
       "words": [
         {
@@ -116,28 +116,28 @@
       "speaker": "PEREMPUAN",
       "text": "Saya ambil dua, ya.",
       "file": "audio/lines/003.wav",
-      "duration": 2.825,
-      "hash": "ffdef8e430cf",
+      "duration": 1.358,
+      "hash": "850c07777af3",
       "words": [
         {
           "text": "Saya",
-          "start": 0.057,
-          "end": 0.67
+          "start": 0.02,
+          "end": 0.37
         },
         {
           "text": "ambil",
-          "start": 0.67,
-          "end": 1.623
+          "start": 0.37,
+          "end": 0.82
         },
         {
           "text": "dua,",
-          "start": 1.623,
-          "end": 2.076
+          "start": 0.82,
+          "end": 1.02
         },
         {
           "text": "ya.",
-          "start": 2.076,
-          "end": 2.229
+          "start": 1.02,
+          "end": 1.3
         }
       ]
     },

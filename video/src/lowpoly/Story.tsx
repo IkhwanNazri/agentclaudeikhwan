@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { AbsoluteFill, Audio, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import * as THREE from 'three';
 import { CinemaOverlay, ShotCamera, type Shot } from './Camera';
-import { SpeechBubble, WordCaptions, type Word } from './Captions';
+import { WordCaptions, type Word } from './Captions';
 import { STORYBOARD, autoShot } from './storyboard';
 
 export type Line = { id: string; speaker: string; text: string; file: string; duration: number; words: Word[] };
@@ -35,6 +35,7 @@ export type ShotDef = {
 
 const MUSIC_VOL = 0.15;
 const PIXEL_DPR = 0.42; // resolusi rendah gaya PS2
+const CAPTION_BOTTOM = 430; // atas zon butang/teks TikTok (spec.safeArea.bottom 420)
 
 export const storyFrames = (lines: Line[], fps: number, tailSec = 1) =>
   lines.reduce((s, l) => s + Math.round(l.duration * fps), 0) + Math.round(tailSec * fps);
@@ -62,7 +63,7 @@ export const Story = ({ lines, music, tailSec = 1, debugCamera }: StoryProps) =>
       ))}
       {music && <Audio src={staticFile(music)} loop volume={(f) => duckedVolume(f / fps, speech)} />}
       <Sequence from={at}><AbsoluteFill style={{ background: '#000' }} /></Sequence>
-      <CinemaOverlay />
+      <CinemaOverlay bar={0} />
     </AbsoluteFill>
   );
 };
@@ -104,8 +105,7 @@ const LineBlock = ({ line, index, frames, debugCamera }: { line: Line; index: nu
           </Sequence>
         );
       })}
-      {line.speaker !== 'NARATOR' && <SpeechBubble speaker={line.speaker} text={line.text} side={index % 2 ? 'right' : 'left'} />}
-      <WordCaptions words={line.words} center={isBlack} />
+      <WordCaptions words={line.words} center={isBlack} bottom={CAPTION_BOTTOM} />
     </AbsoluteFill>
   );
 };

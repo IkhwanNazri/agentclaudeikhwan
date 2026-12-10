@@ -39,8 +39,8 @@ export const CinemaOverlay = ({ bar = 230, grain = 0.07, vignette = 0.75 }: { ba
         <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves={2} seed={seed} /></filter>
         <rect width="100%" height="100%" filter="url(#grain)" />
       </svg>
-      <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: bar, background: '#000' }} />
-      <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: bar, background: '#000' }} />
+      {bar > 0 && <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: bar, background: '#000' }} />}
+      {bar > 0 && <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: bar, background: '#000' }} />}
     </AbsoluteFill>
   );
 };
