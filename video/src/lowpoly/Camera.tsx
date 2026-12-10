@@ -4,13 +4,13 @@ import { AbsoluteFill, Easing, interpolate, random, useCurrentFrame } from 'remo
 import * as THREE from 'three';
 
 type V3 = [number, number, number];
-export type Shot = { from: V3; to: V3; lookFrom: V3; lookTo: V3; fovFrom?: number; fovTo?: number; start: number; end: number };
+export type Shot = { from: V3; to: V3; lookFrom: V3; lookTo: V3; fovFrom?: number; fovTo?: number; start?: number; end?: number };
 
 // Gerak kamera licin (dolly / push-in / orbit) dari frame start → end
 export const ShotCamera = ({ shot }: { shot: Shot }) => {
   const frame = useCurrentFrame();
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
-  const p = interpolate(frame, [shot.start, shot.end], [0, 1], {
+  const p = interpolate(frame, [shot.start ?? 0, Math.max(shot.end ?? 1, (shot.start ?? 0) + 1)], [0, 1], {
     extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.inOut(Easing.cubic),
   });
   const lerp = (a: V3, b: V3) => a.map((v, i) => v + (b[i] - v) * p) as V3;

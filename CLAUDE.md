@@ -31,6 +31,7 @@ Dipasang oleh `scripts/install-skills.sh` (versi dikunci, tidak dicommit):
 | remotion-best-practices | remotion-dev/skills | maker |
 
 ## Gaya video (keputusan owner — jangan lupa)
+- **Low-poly PS2 / Three.js (10 Dis 2026):** baca `video/CLAUDE.md`. Pipeline `video/script.txt` → `npm run tts` (Gemini TTS + whisper) → composition `PenjualTisuButa`. Kod dalam `video/src/lowpoly/`.
 - **TERKINI (24 Nov 2026) — gaya diluluskan owner, baca `docs/podcast-2d.md` DULU:**
   - Gaya seni: kartun 2D kertas potong (garis hitam tebal, tekstur kertas, seram sinematik). Gambar DIJANA OWNER (ChatGPT/Gemini), aku hanya hidupkan. JANGAN lukis/generate watak sendiri.
   - Podcast: `RefPodcast` dari gambar owner (`video/public/placthinc/opening.png`), co-host Leda + host Achird, lip-sync, tiada batang kayu, ajak "follow".

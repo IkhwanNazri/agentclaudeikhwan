@@ -24,3 +24,7 @@ video/public/*
 .claude/skills/remotion-best-practices/
 content/**/status.txt
 content/**/.voice_*
+!video/public/audio/
+video/public/audio/music.mp3
+video/.whisper/
+video/.env

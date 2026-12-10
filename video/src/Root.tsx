@@ -17,6 +17,9 @@ import { PaperShow, paperDuration, type PaperShowProps } from './paper/PaperShow
 import paperDemo from '../../content/2026-11-23-bilik-378/paper.json';
 import { PodcastOpening, type PodcastOpeningProps } from './PodcastOpening';
 import { HamidPreview } from './lowpoly/HamidPreview';
+import { Story, storyFrames, type StoryProps as LowPolyStoryProps } from './lowpoly/Story';
+import linesData from './data/lines.json';
+import { staticFile } from 'remotion';
 import opening from '../../content/2026-11-15-bilik-378/scene1-puppet.json';
 
 const totalSeconds = (props: VideoProps) => props.scenes.reduce((sum, s) => sum + s.duration, 0);
@@ -44,6 +47,14 @@ export const RemotionRoot = () => (
   <Composition id="RefPodcast" component={RefPodcast} width={spec.width} height={spec.height} fps={spec.fps}
     durationInFrames={Math.round((refDemo as RefPodcastProps).duration * spec.fps)} defaultProps={refDemo as RefPodcastProps}
     calculateMetadata={({ props }) => ({ durationInFrames: Math.round(props.duration * spec.fps) })} />
+  <Composition id="PenjualTisuButa" component={Story} width={1080} height={1920} fps={30}
+    durationInFrames={storyFrames((linesData as { lines: LowPolyStoryProps['lines'] }).lines, 30)}
+    defaultProps={{ lines: (linesData as { lines: LowPolyStoryProps['lines'] }).lines, music: 'audio/music.mp3' } as LowPolyStoryProps}
+    calculateMetadata={async ({ props }) => {
+      // slot muzik: kalau public/audio/music.mp3 tiada, video tetap render tanpa muzik
+      const ok = props.music ? await fetch(staticFile(props.music), { method: 'HEAD' }).then((r) => r.ok).catch(() => false) : false;
+      return { durationInFrames: storyFrames(props.lines, 30, props.tailSec), props: { ...props, music: ok ? props.music : null } };
+    }} />
   <Composition id="HamidPreview" component={HamidPreview} width={1080} height={1920} fps={30} durationInFrames={200} />
   <Composition id="CharacterSheet" component={CharacterSheet} width={1920} height={1080} fps={30} durationInFrames={1} />
   <Composition
